@@ -1,0 +1,366 @@
+version: '3.8'
+
+services:
+  # Load Balancer
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+      - ./ssl:/etc/nginx/ssl
+    depends_on:
+      - api-gateway-1
+      - api-gateway-2
+      - api-gateway-3
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # Multiple API Gateway Instances
+  api-gateway-1:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      - NODE_ENV=production
+      - INSTANCE_ID=1
+      - REDIS_URL=redis://redis-cluster:6379
+      - DATABASE_URL=postgresql://bot_user:${DB_PASSWORD}@postgres:5432/whatsapp_bot
+      - JWT_SECRET=${JWT_SECRET}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+    depends_on:
+      - redis-cluster
+      - postgres
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  api-gateway-2:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      - NODE_ENV=production
+      - INSTANCE_ID=2
+      - REDIS_URL=redis://redis-cluster:6379
+      - DATABASE_URL=postgresql://bot_user:${DB_PASSWORD}@postgres:5432/whatsapp_bot
+      - JWT_SECRET=${JWT_SECRET}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+    depends_on:
+      - redis-cluster
+      - postgres
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  api-gateway-3:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      - NODE_ENV=production
+      - INSTANCE_ID=3
+      - REDIS_URL=redis://redis-cluster:6379
+      - DATABASE_URL=postgresql://bot_user:${DB_PASSWORD}@postgres:5432/whatsapp_bot
+      - JWT_SECRET=${JWT_SECRET}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+    depends_on:
+      - redis-cluster
+      - postgres
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis Cluster for High Availability
+  redis-cluster:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Multiple Worker Instances
+  playwright-worker-1:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    environment:
+      - NODE_ENV=production
+      - WORKER_ID=1
+      - CONCURRENCY=5
+      - REDIS_URL=redis://redis-cluster:6379
+      - DATABASE_URL=postgresql://bot_user:${DB_PASSWORD}@postgres:5432/whatsapp_bot
+    depends_on:
+      - redis-cluster
+      - postgres
+    networks:
+      - app-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+
+  playwright-worker-2:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    environment:
+      - NODE_ENV=production
+      - WORKER_ID=2
+      - CONCURRENCY=5
+      - REDIS_URL=redis://redis-cluster:6379
+      - DATABASE_URL=postgresql://bot_user:${DB_PASSWORD}@postgres:5432/whatsapp_bot
+    depends_on:
+      - redis-cluster
+      - postgres
+    networks:
+      - app-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+
+  playwright-worker-3:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    environment:
+      - NODE_ENV=production
+      - WORKER_ID=3
+      - CONCURRENCY=5
+      - REDIS_URL=redis://redis-cluster:6379
+      - DATABASE_URL=postgresql://bot_user:${DB_PASSWORD}@postgres:5432/whatsapp_bot
+    depends_on:
+      - redis-cluster
+      - postgres
+    networks:
+      - app-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+
+  # Separate AI Processing Workers
+  ai-worker-1:
+    build:
+      context: .
+      dockerfile: Dockerfile.ai
+    environment:
+      - NODE_ENV=production
+      - AI_WORKER_ID=1
+      - REDIS_URL=redis://redis-cluster:6379
+      - DATABASE_URL=postgresql://bot_user:${DB_PASSWORD}@postgres:5432/whatsapp_bot
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - GLM_API_KEY=${GLM_API_KEY}
+    depends_on:
+      - redis-cluster
+      - postgres
+    networks:
+      - app-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 2G
+
+  ai-worker-2:
+    build:
+      context: .
+      dockerfile: Dockerfile.ai
+    environment:
+      - NODE_ENV=production
+      - AI_WORKER_ID=2
+      - REDIS_URL=redis://redis-cluster:6379
+      - DATABASE_URL=postgresql://bot_user:${DB_PASSWORD}@postgres:5432/whatsapp_bot
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - GLM_API_KEY=${GLM_API_KEY}
+    depends_on:
+      - redis-cluster
+      - postgres
+    networks:
+      - app-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 2G
+
+  # Dashboard Service
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://bot_user:${DB_PASSWORD}@postgres:5432/whatsapp_bot
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+      - NEXTAUTH_URL=${NEXTAUTH_URL}
+    depends_on:
+      - postgres
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Database with Replication
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=whatsapp_bot
+      - POSTGRES_USER=bot_user
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      - POSTGRES_REPLICATION_USER=replicator
+      - POSTGRES_REPLICATION_PASSWORD=${REPLICATION_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bot_user -d whatsapp_bot"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  postgres-replica:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=whatsapp_bot
+      - POSTGRES_USER=bot_user
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      - POSTGRES_MASTER_SERVICE_HOST=postgres
+      - POSTGRES_REPLICATION_USER=replicator
+      - POSTGRES_REPLICATION_PASSWORD=${REPLICATION_PASSWORD}
+    depends_on:
+      - postgres
+    volumes:
+      - postgres-replica-data:/var/lib/postgresql/data
+    networks:
+      - app-network
+    restart: unless-stopped
+    command: |
+      bash -c "
+      until pg_basebackup --host=postgres --username=replicator --pgdata=/var/lib/postgresql/data --wal-method=stream; do
+        sleep 1
+      done
+      echo 'standby_mode = on' >> /var/lib/postgresql/data/postgresql.auto.conf
+      echo 'primary_conninfo = host=postgres user=replicator password=${REPLICATION_PASSWORD}' >> /var/lib/postgresql/data/postgresql.auto.conf
+      chmod 0600 /var/lib/postgresql/data/postgresql.auto.conf
+      postgres
+      "
+
+  # Monitoring & Logging
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana:/etc/grafana/provisioning
+    depends_on:
+      - prometheus
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # Backup Service
+  backup:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_USER=bot_user
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      - POSTGRES_DB=whatsapp_bot
+      - S3_BUCKET=${S3_BUCKET}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=${AWS_REGION}
+    volumes:
+      - ./scripts/backup.sh:/backup.sh
+      - ./backups:/backups
+    depends_on:
+      - postgres
+    networks:
+      - app-network
+    entrypoint: /bin/sh
+    command: |
+      -c "
+      chmod +x /backup.sh
+      while true; do
+        /backup.sh
+        sleep 86400
+      done
+      "
+
+volumes:
+  redis-data:
+  postgres-data:
+  postgres-replica-data:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  app-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

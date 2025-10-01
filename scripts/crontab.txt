@@ -1,0 +1,46 @@
+# WhatsApp Bot Dashboard Automated Tasks
+# Copy this file to your crontab using: crontab crontab.txt
+# Or add individual lines to your existing crontab
+
+# Set environment variables
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+MAILTO=admin@yourdomain.com
+
+# Application directories
+APP_DIR=/app
+SCRIPT_DIR=/app/scripts
+LOG_DIR=/app/logs
+
+# Daily maintenance at 2:30 AM
+30 2 * * * $SCRIPT_DIR/maintenance.sh full >> $LOG_DIR/maintenance.log 2>&1
+
+# Daily backup at 3:00 AM
+0 3 * * * $SCRIPT_DIR/backup.sh >> $LOG_DIR/backup.log 2>&1
+
+# Weekly database optimization (Sunday at 1:00 AM)
+0 1 * * 0 $SCRIPT_DIR/maintenance.sh database >> $LOG_DIR/maintenance.log 2>&1
+
+# Health check every 30 minutes
+*/30 * * * * $SCRIPT_DIR/maintenance.sh health >> $LOG_DIR/health-check.log 2>&1
+
+# Log cleanup every 6 hours
+0 */6 * * * $SCRIPT_DIR/maintenance.sh logs >> $LOG_DIR/cleanup.log 2>&1
+
+# Cleanup temporary files every hour
+0 * * * * $SCRIPT_DIR/maintenance.sh cleanup >> $LOG_DIR/cleanup.log 2>&1
+
+# System resource monitoring every 15 minutes
+*/15 * * * * $SCRIPT_DIR/monitor-resources.sh >> $LOG_DIR/monitoring.log 2>&1
+
+# Weekly full system check (Saturday at 4:00 AM)
+0 4 * * 6 $SCRIPT_DIR/system-check.sh >> $LOG_DIR/system-check.log 2>&1
+
+# Monthly backup verification (1st day of month at 5:00 AM)
+0 5 1 * * $SCRIPT_DIR/verify-backups.sh >> $LOG_DIR/backup-verification.log 2>&1
+
+# SSL certificate renewal check (if using Let's Encrypt)
+0 1 * * * /usr/bin/certbot renew --quiet >> $LOG_DIR/ssl-renewal.log 2>&1
+
+# Log rotation (if logrotate is not configured)
+0 0 * * * find $LOG_DIR -name "*.log" -size +100M -exec gzip {} \; >> $LOG_DIR/log-rotation.log 2>&1

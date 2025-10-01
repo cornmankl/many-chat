@@ -1,0 +1,1143 @@
+﻿"use client"
+
+import { useState, useEffect } from "react"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Switch } from "@/components/ui/switch"
+import { Progress } from "@/components/ui/progress"
+import { GLMConfig } from "./glm-config"
+import {
+  Brain,
+  Plus,
+  Settings,
+  Activity,
+  CheckCircle,
+  XCircle,
+  Zap,
+  MessageSquare,
+  BarChart3,
+  Key,
+  Globe,
+  RefreshCw,
+  MoreVertical,
+  Trash2,
+  Copy,
+  Download,
+  Upload,
+  AlertCircle,
+  TrendingUp,
+  TrendingDown,
+  Clock,
+  Cpu,
+  Server,
+  Wifi,
+  WifiOff,
+  Play,
+  Pause,
+  TestTube,
+  Eye,
+  Edit,
+  Save,
+  ArrowUpRight,
+  ArrowDownRight
+} from "lucide-react"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { toast } from "sonner"
+import { cn } from "@/lib/utils"
+
+interface AIService {
+  id: string
+  name: string
+  type: string
+  provider: string
+  isActive: boolean
+  status: "HEALTHY" | "WARNING" | "ERROR" | "DEGRADED"
+  config: {
+    model?: string
+    apiKey?: string
+    baseUrl?: string
+    maxTokens?: number
+    temperature?: number
+    topP?: number
+    frequencyPenalty?: number
+    presencePenalty?: number
+  }
+  usage: {
+    requests: number
+    tokens: number
+    cost: number
+    lastUsed: string
+    avgResponseTime: number
+    successRate: number
+  }
+  limits: {
+    requestsPerMinute: number
+    tokensPerDay: number
+    maxCostPerDay: number
+  }
+  createdAt: string
+  updatedAt: string
+}
+
+interface ServiceMetrics {
+  totalRequests: number
+  totalTokens: number
+  totalCost: number
+  avgResponseTime: number
+  successRate: number
+  errorRate: number
+  topServices: Array<{
+    name: string
+    requests: number
+    cost: number
+  }>
+  usageTrend: Array<{
+    date: string
+    requests: number
+    tokens: number
+    cost: number
+  }>
+}
+
+export function AIServicesSection() {
+  const [aiServices, setAIServices] = useState<AIService[]>([
+    {
+      id: "1",
+      name: "GPT-4 Turbo",
+      type: "openai",
+      provider: "OpenAI",
+      isActive: true,
+      status: "HEALTHY",
+      config: {
+        model: "gpt-4-turbo",
+        maxTokens: 1000,
+        temperature: 0.7,
+        topP: 0.9,
+        frequencyPenalty: 0.1,
+        presencePenalty: 0.1
+      },
+      usage: {
+        requests: 1234,
+        tokens: 45678,
+        cost: 45.67,
+        lastUsed: "2 minutes ago",
+        avgResponseTime: 1.2,
+        successRate: 98.5
+      },
+      limits: {
+        requestsPerMinute: 60,
+        tokensPerDay: 100000,
+        maxCostPerDay: 100
+      },
+      createdAt: "2024-01-01",
+      updatedAt: "2024-01-15"
+    },
+    {
+      id: "2",
+      name: "Claude 3 Sonnet",
+      type: "anthropic",
+      provider: "Anthropic",
+      isActive: true,
+      status: "HEALTHY",
+      config: {
+        model: "claude-3-sonnet-20240229",
+        maxTokens: 2000,
+        temperature: 0.5,
+        topP: 0.95
+      },
+      usage: {
+        requests: 567,
+        tokens: 23456,
+        cost: 23.45,
+        lastUsed: "15 minutes ago",
+        avgResponseTime: 0.9,
+        successRate: 99.2
+      },
+      limits: {
+        requestsPerMinute: 50,
+        tokensPerDay: 80000,
+        maxCostPerDay: 80
+      },
+      createdAt: "2024-01-05",
+      updatedAt: "2024-01-14"
+    },
+    {
+      id: "3",
+      name: "Gemini Pro",
+      type: "google",
+      provider: "Google",
+      isActive: false,
+      status: "WARNING",
+      config: {
+        model: "gemini-pro",
+        maxTokens: 1500,
+        temperature: 0.6,
+        topP: 0.8
+      },
+      usage: {
+        requests: 89,
+        tokens: 12345,
+        cost: 8.90,
+        lastUsed: "2 hours ago",
+        avgResponseTime: 1.5,
+        successRate: 95.5
+      },
+      limits: {
+        requestsPerMinute: 40,
+        tokensPerDay: 60000,
+        maxCostPerDay: 60
+      },
+      createdAt: "2024-01-10",
+      updatedAt: "2024-01-12"
+    },
+    {
+      id: "4",
+      name: "GLM-4",
+      type: "zhipu",
+      provider: "Zhipu AI",
+      isActive: true,
+      status: "HEALTHY",
+      config: {
+        model: "glm-4",
+        maxTokens: 1200,
+        temperature: 0.8
+      },
+      usage: {
+        requests: 234,
+        tokens: 15678,
+        cost: 12.34,
+        lastUsed: "30 minutes ago",
+        avgResponseTime: 1.1,
+        successRate: 97.8
+      },
+      limits: {
+        requestsPerMinute: 30,
+        tokensPerDay: 50000,
+        maxCostPerDay: 50
+      },
+      createdAt: "2024-01-08",
+      updatedAt: "2024-01-13"
+    },
+    {
+      id: "5",
+      name: "Custom LLaMA",
+      type: "custom",
+      provider: "Self-hosted",
+      isActive: false,
+      status: "ERROR",
+      config: {
+        model: "llama-2-70b",
+        maxTokens: 800,
+        temperature: 0.7,
+        baseUrl: "https://api.custom-llama.com"
+      },
+      usage: {
+        requests: 0,
+        tokens: 0,
+        cost: 0,
+        lastUsed: "Never",
+        avgResponseTime: 0,
+        successRate: 0
+      },
+      limits: {
+        requestsPerMinute: 20,
+        tokensPerDay: 40000,
+        maxCostPerDay: 0
+      },
+      createdAt: "2024-01-12",
+      updatedAt: "2024-01-12"
+    }
+  ])
+
+  const [selectedService, setSelectedService] = useState<AIService | null>(null)
+  const [isConfigDialogOpen, setIsConfigDialogOpen] = useState(false)
+  const [isMetricsDialogOpen, setIsMetricsDialogOpen] = useState(false)
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
+  const [isTestDialogOpen, setIsTestDialogOpen] = useState(false)
+  const [metrics, setMetrics] = useState<ServiceMetrics | null>(null)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const [testResult, setTestResult] = useState<string | null>(null)
+  const [isTesting, setIsTesting] = useState(false)
+
+  useEffect(() => {
+    // Simulate real-time updates
+    const interval = setInterval(() => {
+      setAIServices(prevServices =>
+        prevServices.map(service => {
+          if (service.isActive) {
+            const requestIncrement = Math.floor(Math.random() * 3)
+            const tokenIncrement = Math.floor(Math.random() * 100)
+            const costIncrement = (tokenIncrement / 1000) * 0.002
+
+            return {
+              ...service,
+              usage: {
+                ...service.usage,
+                requests: service.usage.requests + requestIncrement,
+                tokens: service.usage.tokens + tokenIncrement,
+                cost: service.usage.cost + costIncrement,
+                lastUsed: "Just now"
+              }
+            }
+          }
+          return service
+        })
+      )
+    }, 10000)
+
+    return () => clearInterval(interval)
+  }, [])
+
+  const toggleService = (serviceId: string) => {
+    setAIServices(prevServices =>
+      prevServices.map(service =>
+        service.id === serviceId
+          ? { ...service, isActive: !service.isActive }
+          : service
+      )
+    )
+
+    const service = aiServices.find(s => s.id === serviceId)
+    toast.success(`Service ${service?.name} ${service?.isActive ? 'deactivated' : 'activated'}`)
+  }
+
+  const testService = async (serviceId: string) => {
+    setIsTesting(true)
+    setTestResult(null)
+
+    const service = aiServices.find(s => s.id === serviceId)
+    if (!service) return
+
+    // Simulate API test
+    setTimeout(() => {
+      const success = Math.random() > 0.2
+      if (success) {
+        setTestResult(`âœ… Test successful! Response time: ${(Math.random() * 2 + 0.5).toFixed(2)}s`)
+        toast.success(`Test for ${service.name} completed successfully`)
+      } else {
+        setTestResult(`âŒ Test failed: Connection timeout`)
+        toast.error(`Test for ${service.name} failed`)
+      }
+      setIsTesting(false)
+    }, 2000)
+  }
+
+  const deleteService = (serviceId: string) => {
+    const service = aiServices.find(s => s.id === serviceId)
+    if (service) {
+      setAIServices(prevServices => prevServices.filter(s => s.id !== serviceId))
+      toast.success(`Service ${service.name} deleted`)
+    }
+  }
+
+  const duplicateService = (service: AIService) => {
+    const newService: AIService = {
+      ...service,
+      id: Date.now().toString(),
+      name: `${service.name} (Copy)`,
+      isActive: false,
+      usage: {
+        requests: 0,
+        tokens: 0,
+        cost: 0,
+        lastUsed: "Never",
+        avgResponseTime: 0,
+        successRate: 0
+      }
+    }
+    setAIServices([...aiServices, newService])
+    toast.success(`Service ${service.name} duplicated`)
+  }
+
+  const exportServiceConfig = (service: AIService) => {
+    const config = {
+      name: service.name,
+      type: service.type,
+      provider: service.provider,
+      config: service.config,
+      limits: service.limits
+    }
+
+    const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${service.name.toLowerCase().replace(/\s+/g, '-')}-config.json`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+
+    toast.success(`Configuration for ${service.name} exported`)
+  }
+
+  const fetchMetrics = async () => {
+    // Simulate API call
+    const metricsData: ServiceMetrics = {
+      totalRequests: aiServices.reduce((acc, service) => acc + service.usage.requests, 0),
+      totalTokens: aiServices.reduce((acc, service) => acc + service.usage.tokens, 0),
+      totalCost: aiServices.reduce((acc, service) => acc + service.usage.cost, 0),
+      avgResponseTime: aiServices.reduce((acc, service) => acc + service.usage.avgResponseTime, 0) / aiServices.length,
+      successRate: aiServices.reduce((acc, service) => acc + service.usage.successRate, 0) / aiServices.length,
+      errorRate: 100 - (aiServices.reduce((acc, service) => acc + service.usage.successRate, 0) / aiServices.length),
+      topServices: aiServices
+        .sort((a, b) => b.usage.requests - a.usage.requests)
+        .slice(0, 3)
+        .map(service => ({
+          name: service.name,
+          requests: service.usage.requests,
+          cost: service.usage.cost
+        })),
+      usageTrend: [
+        { date: "2024-01-10", requests: 450, tokens: 12000, cost: 12.50 },
+        { date: "2024-01-11", requests: 520, tokens: 14500, cost: 14.80 },
+        { date: "2024-01-12", requests: 480, tokens: 13200, cost: 13.20 },
+        { date: "2024-01-13", requests: 610, tokens: 16800, cost: 16.90 },
+        { date: "2024-01-14", requests: 590, tokens: 16200, cost: 16.30 },
+        { date: "2024-01-15", requests: 670, tokens: 18500, cost: 18.70 }
+      ]
+    }
+    setMetrics(metricsData)
+  }
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "HEALTHY":
+        return "text-green-600 bg-green-50"
+      case "WARNING":
+        return "text-yellow-600 bg-yellow-50"
+      case "ERROR":
+        return "text-red-600 bg-red-50"
+      case "DEGRADED":
+        return "text-orange-600 bg-orange-50"
+      default:
+        return "text-gray-600 bg-gray-50"
+    }
+  }
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case "HEALTHY":
+        return <CheckCircle className="h-4 w-4 text-green-500" />
+      case "WARNING":
+        return <AlertCircle className="h-4 w-4 text-yellow-500" />
+      case "ERROR":
+        return <XCircle className="h-4 w-4 text-red-500" />
+      case "DEGRADED":
+        return <AlertCircle className="h-4 w-4 text-orange-500" />
+      default:
+        return <AlertCircle className="h-4 w-4 text-gray-500" />
+    }
+  }
+
+  const getProviderIcon = (provider: string) => {
+    switch (provider.toLowerCase()) {
+      case "openai":
+        return <Brain className="h-4 w-4" />
+      case "anthropic":
+        return <Brain className="h-4 w-4" />
+      case "google":
+        return <Brain className="h-4 w-4" />
+      case "zhipu ai":
+        return <Brain className="h-4 w-4" />
+      default:
+        return <Server className="h-4 w-4" />
+    }
+  }
+
+  const handleRefreshAll = async () => {
+    setIsRefreshing(true)
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 1000))
+    setIsRefreshing(false)
+    toast.success("All services refreshed successfully")
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold">AI Services</h1>
+          <p className="text-muted-foreground">Manage and monitor AI service integrations</p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleRefreshAll}
+            disabled={isRefreshing}
+          >
+            <RefreshCw className={cn("h-4 w-4 mr-2", isRefreshing && "animate-spin")} />
+            Refresh
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              fetchMetrics()
+              setIsMetricsDialogOpen(true)
+            }}
+          >
+            <BarChart3 className="h-4 w-4 mr-2" />
+            Metrics
+          </Button>
+          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Service
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[500px]">
+              <DialogHeader>
+                <DialogTitle>Add AI Service</DialogTitle>
+                <DialogDescription>
+                  Configure a new AI service integration
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="service-name" className="text-right">
+                    Name
+                  </Label>
+                  <Input id="service-name" placeholder="Service name" className="col-span-3" />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="service-type" className="text-right">
+                    Type
+                  </Label>
+                  <Select>
+                    <SelectTrigger className="col-span-3">
+                      <SelectValue placeholder="Select type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="openai">OpenAI</SelectItem>
+                      <SelectItem value="anthropic">Anthropic</SelectItem>
+                      <SelectItem value="google">Google</SelectItem>
+                      <SelectItem value="zhipu">Zhipu AI</SelectItem>
+                      <SelectItem value="custom">Custom</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="service-model" className="text-right">
+                    Model
+                  </Label>
+                  <Input id="service-model" placeholder="Model name" className="col-span-3" />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="service-api-key" className="text-right">
+                    API Key
+                  </Label>
+                  <Input id="service-api-key" type="password" placeholder="API key" className="col-span-3" />
+                </div>
+              </div>
+              <div className="flex justify-end">
+                <Button type="submit">Add Service</Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Services</CardTitle>
+            <Brain className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{aiServices.length}</div>
+            <p className="text-xs text-muted-foreground">
+              {aiServices.filter(s => s.isActive).length} active
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Requests</CardTitle>
+            <MessageSquare className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {aiServices.reduce((acc, service) => acc + service.usage.requests, 0).toLocaleString()}
+            </div>
+            <div className="flex items-center text-xs text-muted-foreground">
+              <ArrowUpRight className="h-3 w-3 mr-1 text-green-500" />
+              <span className="text-green-500">+18%</span> from last week
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Tokens</CardTitle>
+            <Zap className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {aiServices.reduce((acc, service) => acc + service.usage.tokens, 0).toLocaleString()}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              This month
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Cost</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              ${aiServices.reduce((acc, service) => acc + service.usage.cost, 0).toFixed(2)}
+            </div>
+            <div className="flex items-center text-xs text-muted-foreground">
+              <ArrowDownRight className="h-3 w-3 mr-1 text-green-500" />
+              <span className="text-green-500">-5%</span> from last month
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Services Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {aiServices.map((service) => (
+          <Card key={service.id} className="relative">
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-muted rounded-md">
+                    {getProviderIcon(service.provider)}
+                  </div>
+                  <div>
+                    <CardTitle className="text-lg">{service.name}</CardTitle>
+                    <CardDescription className="flex items-center gap-2">
+                      <span>{service.provider}</span>
+                      <span>â€¢</span>
+                      <span>{service.config.model}</span>
+                    </CardDescription>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className={cn("flex items-center gap-1 px-2 py-1 rounded-md text-xs", getStatusColor(service.status))}>
+                    {getStatusIcon(service.status)}
+                    <span>{service.status}</span>
+                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm">
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                      <DropdownMenuItem onClick={() => {
+                        setSelectedService(service)
+                        setIsConfigDialogOpen(true)
+                      }}>
+                        <Settings className="h-4 w-4 mr-2" />
+                        Configure
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => {
+                        setSelectedService(service)
+                        setIsTestDialogOpen(true)
+                      }}>
+                        <TestTube className="h-4 w-4 mr-2" />
+                        Test Connection
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => {
+                        setSelectedService(service)
+                        fetchMetrics()
+                        setIsMetricsDialogOpen(true)
+                      }}>
+                        <BarChart3 className="h-4 w-4 mr-2" />
+                        View Metrics
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => toggleService(service.id)}>
+                        {service.isActive ? (
+                          <>
+                            <Pause className="h-4 w-4 mr-2" />
+                            Deactivate
+                          </>
+                        ) : (
+                          <>
+                            <Play className="h-4 w-4 mr-2" />
+                            Activate
+                          </>
+                        )}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => duplicateService(service)}>
+                        <Copy className="h-4 w-4 mr-2" />
+                        Duplicate
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => exportServiceConfig(service)}>
+                        <Download className="h-4 w-4 mr-2" />
+                        Export Config
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        onClick={() => deleteService(service.id)}
+                        className="text-red-600"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={service.isActive}
+                      onCheckedChange={() => toggleService(service.id)}
+                    />
+                    <span className="text-sm font-medium">
+                      {service.isActive ? "Active" : "Inactive"}
+                    </span>
+                  </div>
+                  <Badge variant={service.isActive ? "default" : "secondary"}>
+                    {service.isActive ? "Online" : "Offline"}
+                  </Badge>
+                </div>
+
+                <div className="grid grid-cols-3 gap-4 text-sm">
+                  <div>
+                    <span className="text-muted-foreground">Requests</span>
+                    <p className="font-medium">{service.usage.requests.toLocaleString()}</p>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Tokens</span>
+                    <p className="font-medium">{service.usage.tokens.toLocaleString()}</p>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Cost</span>
+                    <p className="font-medium">${service.usage.cost.toFixed(2)}</p>
+                  </div>
+                </div>
+
+                {service.isActive && (
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-xs">
+                      <span>Response Time</span>
+                      <span>{service.usage.avgResponseTime}s</span>
+                    </div>
+                    <Progress value={service.usage.successRate} className="h-1" />
+                    <div className="flex justify-between text-xs">
+                      <span>Success Rate</span>
+                      <span>{service.usage.successRate}%</span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>Last used</span>
+                  <span>{service.usage.lastUsed}</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Configuration Dialog */}
+      <Dialog open={isConfigDialogOpen} onOpenChange={setIsConfigDialogOpen}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>Configure AI Service</DialogTitle>
+            <DialogDescription>
+              Update settings for {selectedService?.name}
+            </DialogDescription>
+          </DialogHeader>
+          {selectedService && (
+            <div className="grid gap-4 py-4">
+              <Tabs defaultValue="basic" className="w-full">
+                <TabsList className="grid w-full grid-cols-3">
+                  <TabsTrigger value="basic">Basic</TabsTrigger>
+                  <TabsTrigger value="advanced">Advanced</TabsTrigger>
+                  <TabsTrigger value="limits">Limits</TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="basic" className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="config-name">Service Name</Label>
+                      <Input 
+                        id="config-name" 
+                        value={selectedService.name} 
+                        onChange={(e) => {
+                          const updatedServices = aiServices.map(service => 
+                            service.id === selectedService.id 
+                              ? { ...service, name: e.target.value }
+                              : service
+                          )
+                          setAIServices(updatedServices)
+                          setSelectedService({ ...selectedService, name: e.target.value })
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="config-model">Model</Label>
+                      <Input 
+                        id="config-model" 
+                        value={selectedService.config.model} 
+                        onChange={(e) => {
+                          const updatedServices = aiServices.map(service => 
+                            service.id === selectedService.id 
+                              ? { ...service, config: { ...service.config, model: e.target.value } }
+                              : service
+                          )
+                          setAIServices(updatedServices)
+                          setSelectedService({ ...selectedService, config: { ...selectedService.config, model: e.target.value } })
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="config-api-key">API Key</Label>
+                      <Input 
+                        id="config-api-key" 
+                        type="password"
+                        value={selectedService.config.apiKey || ''} 
+                        onChange={(e) => {
+                          const updatedServices = aiServices.map(service => 
+                            service.id === selectedService.id 
+                              ? { ...service, config: { ...service.config, apiKey: e.target.value } }
+                              : service
+                          )
+                          setAIServices(updatedServices)
+                          setSelectedService({ ...selectedService, config: { ...selectedService.config, apiKey: e.target.value } })
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="config-base-url">Base URL</Label>
+                      <Input 
+                        id="config-base-url" 
+                        value={selectedService.config.baseUrl || ''} 
+                        onChange={(e) => {
+                          const updatedServices = aiServices.map(service => 
+                            service.id === selectedService.id 
+                              ? { ...service, config: { ...service.config, baseUrl: e.target.value } }
+                              : service
+                          )
+                          setAIServices(updatedServices)
+                          setSelectedService({ ...selectedService, config: { ...selectedService.config, baseUrl: e.target.value } })
+                        }}
+                      />
+                    </div>
+                  </div>
+                </TabsContent>
+                
+                <TabsContent value="advanced" className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="config-max-tokens">Max Tokens</Label>
+                      <Input 
+                        id="config-max-tokens" 
+                        type="number"
+                        value={selectedService.config.maxTokens} 
+                        onChange={(e) => {
+                          const updatedServices = aiServices.map(service => 
+                            service.id === selectedService.id 
+                              ? { ...service, config: { ...service.config, maxTokens: parseInt(e.target.value) || 0 } }
+                              : service
+                          )
+                          setAIServices(updatedServices)
+                          setSelectedService({ ...selectedService, config: { ...selectedService.config, maxTokens: parseInt(e.target.value) || 0 } })
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="config-temperature">Temperature</Label>
+                      <Input 
+                        id="config-temperature" 
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max="2"
+                        value={selectedService.config.temperature} 
+                        onChange={(e) => {
+                          const updatedServices = aiServices.map(service => 
+                            service.id === selectedService.id 
+                              ? { ...service, config: { ...service.config, temperature: parseFloat(e.target.value) || 0 } }
+                              : service
+                          )
+                          setAIServices(updatedServices)
+                          setSelectedService({ ...selectedService, config: { ...selectedService.config, temperature: parseFloat(e.target.value) || 0 } })
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="config-top-p">Top P</Label>
+                      <Input 
+                        id="config-top-p" 
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max="1"
+                        value={selectedService.config.topP || 1} 
+                        onChange={(e) => {
+                          const updatedServices = aiServices.map(service => 
+                            service.id === selectedService.id 
+                              ? { ...service, config: { ...service.config, topP: parseFloat(e.target.value) || 1 } }
+                              : service
+                          )
+                          setAIServices(updatedServices)
+                          setSelectedService({ ...selectedService, config: { ...selectedService.config, topP: parseFloat(e.target.value) || 1 } })
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="config-freq-penalty">Frequency Penalty</Label>
+                      <Input 
+                        id="config-freq-penalty" 
+                        type="number"
+                        step="0.1"
+                        min="-2"
+                        max="2"
+                        value={selectedService.config.frequencyPenalty || 0} 
+                        onChange={(e) => {
+                          const updatedServices = aiServices.map(service => 
+                            service.id === selectedService.id 
+                              ? { ...service, config: { ...service.config, frequencyPenalty: parseFloat(e.target.value) || 0 } }
+                              : service
+                          )
+                          setAIServices(updatedServices)
+                          setSelectedService({ ...selectedService, config: { ...selectedService.config, frequencyPenalty: parseFloat(e.target.value) || 0 } })
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="config-pres-penalty">Presence Penalty</Label>
+                      <Input 
+                        id="config-pres-penalty" 
+                        type="number"
+                        step="0.1"
+                        min="-2"
+                        max="2"
+                        value={selectedService.config.presencePenalty || 0} 
+                        onChange={(e) => {
+                          const updatedServices = aiServices.map(service => 
+                            service.id === selectedService.id 
+                              ? { ...service, config: { ...service.config, presencePenalty: parseFloat(e.target.value) || 0 } }
+                              : service
+                          )
+                          setAIServices(updatedServices)
+                          setSelectedService({ ...selectedService, config: { ...selectedService.config, presencePenalty: parseFloat(e.target.value) || 0 } })
+                        }}
+                      />
+                    </div>
+                  </div>
+                </TabsContent>
+                
+                <TabsContent value="limits" className="space-y-4">
+                  <div className="grid grid-cols-1 gap-4">
+                    <div>
+                      <Label htmlFor="config-req-limit">Requests per Minute</Label>
+                      <Input 
+                        id="config-req-limit" 
+                        type="number"
+                        value={selectedService.limits.requestsPerMinute} 
+                        onChange={(e) => {
+                          const updatedServices = aiServices.map(service => 
+                            service.id === selectedService.id 
+                              ? { ...service, limits: { ...service.limits, requestsPerMinute: parseInt(e.target.value) || 0 } }
+                              : service
+                          )
+                          setAIServices(updatedServices)
+                          setSelectedService({ ...selectedService, limits: { ...selectedService.limits, requestsPerMinute: parseInt(e.target.value) || 0 } })
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="config-token-limit">Tokens per Day</Label>
+                      <Input 
+                        id="config-token-limit" 
+                        type="number"
+                        value={selectedService.limits.tokensPerDay} 
+                        onChange={(e) => {
+                          const updatedServices = aiServices.map(service => 
+                            service.id === selectedService.id 
+                              ? { ...service, limits: { ...service.limits, tokensPerDay: parseInt(e.target.value) || 0 } }
+                              : service
+                          )
+                          setAIServices(updatedServices)
+                          setSelectedService({ ...selectedService, limits: { ...selectedService.limits, tokensPerDay: parseInt(e.target.value) || 0 } })
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="config-cost-limit">Max Cost per Day ($)</Label>
+                      <Input 
+                        id="config-cost-limit" 
+                        type="number"
+                        step="0.01"
+                        value={selectedService.limits.maxCostPerDay} 
+                        onChange={(e) => {
+                          const updatedServices = aiServices.map(service => 
+                            service.id === selectedService.id 
+                              ? { ...service, limits: { ...service.limits, maxCostPerDay: parseFloat(e.target.value) || 0 } }
+                              : service
+                          )
+                          setAIServices(updatedServices)
+                          setSelectedService({ ...selectedService, limits: { ...selectedService.limits, maxCostPerDay: parseFloat(e.target.value) || 0 } })
+                        }}
+                      />
+                    </div>
+                  </div>
+                </TabsContent>
+              </Tabs>
+            </div>
+            <div className="flex justify-end">
+              <Button onClick={() => setIsConfigDialogOpen(false)}>
+                Save Changes
+              </Button>
+            </div>
+          </DialogContent>
+      </Dialog>
+
+      {/* Test Dialog */}
+      <Dialog open={isTestDialogOpen} onOpenChange={setIsTestDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Test AI Service</DialogTitle>
+            <DialogDescription>
+              Test connection to {selectedService?.name}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="flex items-center justify-center p-8 border-2 border-dashed rounded-lg">
+              {isTesting ? (
+                <div className="flex flex-col items-center space-y-2">
+                  <RefreshCw className="h-8 w-8 animate-spin text-primary" />
+                  <p>Testing connection...</p>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center space-y-2">
+                  {selectedService && getStatusIcon(selectedService.status)}
+                  <p>Ready to test {selectedService?.name}</p>
+                </div>
+              )}
+            </div>
+            {testResult && (
+              <div className="p-4 bg-muted rounded-lg">
+                <pre className="text-sm whitespace-pre-wrap">{testResult}</pre>
+              </div>
+            )}
+          </div>
+          <div className="flex justify-end">
+            <Button
+              onClick={() => testService(selectedService?.id || '')}
+              disabled={isTesting}
+            >
+              {isTesting ? "Testing..." : "Test Connection"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Metrics Dialog */}
+      <Dialog open={isMetricsDialogOpen} onOpenChange={setIsMetricsDialogOpen}>
+        <DialogContent className="sm:max-w-[700px]">
+          <DialogHeader>
+            <DialogTitle>Service Metrics</DialogTitle>
+            <DialogDescription>
+              Performance metrics for {selectedService?.name}
+            </DialogDescription>
+          </DialogHeader>
+          {metrics && (
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-2 gap-4">
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm">Total Requests</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">{metrics.totalRequests.toLocaleString()}</div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm">Total Tokens</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">{metrics.totalTokens.toLocaleString()}</div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm">Total Cost</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">${metrics.totalCost.toFixed(2)}</div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm">Avg Response Time</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">{metrics.avgResponseTime}s</div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <h4 className="font-medium mb-2">Success Rate</h4>
+                  <div className="flex items-center gap-2">
+                    <Progress value={metrics.successRate} className="flex-1" />
+                    <span className="text-sm font-medium">{metrics.successRate.toFixed(1)}%</span>
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="font-medium mb-2">Error Rate</h4>
+                  <div className="flex items-center gap-2">
+                    <Progress value={metrics.errorRate} className="flex-1" />
+                    <span className="text-sm font-medium">{metrics.errorRate.toFixed(1)}%</span>
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="font-medium mb-2">Top Services</h4>
+                  <div className="space-y-2">
+                    {metrics.topServices.map((service, index) => (
+                      <div key={index} className="flex items-center justify-between p-2 border rounded">
+                        <span className="font-medium">{service.name}</span>
+                        <div className="text-right">
+                          <div className="text-sm">{service.requests.toLocaleString()} requests</div>
+                          <div className="text-xs text-muted-foreground">${service.cost.toFixed(2)}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}

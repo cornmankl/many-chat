@@ -1,0 +1,9 @@
+{
+    "Lingma.PreferredLanguage for AI Chat": "English",
+    "Lingma.PreferredLanguage forCommitMessage": "English",
+    "Lingma.DisplayLanguage": "English",
+    "Lingma.aI Chat.mcpToolsInAgentMode": true,
+    "Lingma.aI Chat.webToolsInAsk/AgentMode": "Auto-execute",
+    "Lingma.cloudModelManualTriggerGenerateLength": "long",
+    "Lingma.cloudModelAutoTriggerGenerateLength": "long"
+}

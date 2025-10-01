@@ -1,0 +1,478 @@
+version: '3.8'
+
+services:
+  # Load Balancer
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+      - ./ssl:/etc/nginx/ssl
+    depends_on:
+      - api-gateway-1
+      - api-gateway-2
+      - api-gateway-3
+    networks:
+      - whatsapp-bot-network
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "nginx", "-t" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Multiple API Gateway Instances for Horizontal Scaling
+  api-gateway-1:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - INSTANCE_ID=1
+      - DATABASE_URL=postgresql://bot_user:${DB_PASSWORD}@postgres:5432/whatsapp_bot
+      - REDIS_URL=redis://redis-cluster:6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      - WEBHOOK_SECRET=${WEBHOOK_SECRET}
+      - FRONTEND_URL=${FRONTEND_URL}
+      - DB_POOL_SIZE=20
+    depends_on:
+      - redis-cluster
+      - postgres
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./sessions:/app/sessions
+    networks:
+      - whatsapp-bot-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:3001/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  api-gateway-2:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - INSTANCE_ID=2
+      - DATABASE_URL=postgresql://bot_user:${DB_PASSWORD}@postgres:5432/whatsapp_bot
+      - REDIS_URL=redis://redis-cluster:6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      - WEBHOOK_SECRET=${WEBHOOK_SECRET}
+      - FRONTEND_URL=${FRONTEND_URL}
+      - DB_POOL_SIZE=20
+    depends_on:
+      - redis-cluster
+      - postgres
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./sessions:/app/sessions
+    networks:
+      - whatsapp-bot-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:3001/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  api-gateway-3:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - INSTANCE_ID=3
+      - DATABASE_URL=postgresql://bot_user:${DB_PASSWORD}@postgres:5432/whatsapp_bot
+      - REDIS_URL=redis://redis-cluster:6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      - WEBHOOK_SECRET=${WEBHOOK_SECRET}
+      - FRONTEND_URL=${FRONTEND_URL}
+      - DB_POOL_SIZE=20
+    depends_on:
+      - redis-cluster
+      - postgres
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./sessions:/app/sessions
+    networks:
+      - whatsapp-bot-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:3001/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis Cluster for High Availability
+  redis-cluster:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000
+    volumes:
+      - redis-data:/data
+    networks:
+      - whatsapp-bot-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # PostgreSQL Database with Replication
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=whatsapp_bot
+      - POSTGRES_USER=bot_user
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      - POSTGRES_REPLICATION_USER=replicator
+      - POSTGRES_REPLICATION_PASSWORD=${REPLICATION_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./scripts/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - whatsapp-bot-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '1'
+          memory: 1G
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U bot_user -d whatsapp_bot" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  postgres-replica:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_MASTER_SERVICE_HOST=postgres
+      - POSTGRES_REPLICATION_USER=replicator
+      - POSTGRES_REPLICATION_PASSWORD=${REPLICATION_PASSWORD}
+      - PGUSER=postgres
+    volumes:
+      - postgres-replica-data:/var/lib/postgresql/data
+    networks:
+      - whatsapp-bot-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    command: |
+      bash -c "
+      until pg_basebackup --host=postgres --username=replicator --pgdata=/var/lib/postgresql/data --wal-method=stream; do
+        echo 'Waiting for master to connect...'
+        sleep 1
+      done
+      echo 'standby_mode = on' >> /var/lib/postgresql/data/recovery.conf
+      echo 'primary_conninfo = ''host=postgres port=5432 user=replicator''' >> /var/lib/postgresql/data/recovery.conf
+      postgres
+      "
+
+  # Multiple Worker Instances
+  playwright-worker-1:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    environment:
+      - NODE_ENV=production
+      - WORKER_ID=1
+      - CONCURRENCY=5
+      - REDIS_URL=redis://redis-cluster:6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - DATABASE_URL=postgresql://bot_user:${DB_PASSWORD}@postgres:5432/whatsapp_bot
+      - WHATSAPP_SESSION_PATH=/sessions
+      - WHATSAPP_MAX_SESSIONS=10
+    depends_on:
+      - redis-cluster
+      - postgres
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./sessions:/sessions
+    networks:
+      - whatsapp-bot-network
+    restart: unless-stopped
+    deploy:
+      replicas: 3
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+        reservations:
+          cpus: '1'
+          memory: 2G
+    healthcheck:
+      test: [ "CMD", "node", "-e", "console.log('Worker health check')" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Separate AI Processing Workers
+  ai-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.ai
+    environment:
+      - NODE_ENV=production
+      - AI_SERVICE_PORT=3002
+      - REDIS_URL=redis://redis-cluster:6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - AI_PROVIDER=${AI_PROVIDER}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - AI_MAX_TOKENS=${AI_MAX_TOKENS}
+      - AI_CONCURRENCY=15
+    depends_on:
+      - redis-cluster
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - whatsapp-bot-network
+    restart: unless-stopped
+    deploy:
+      replicas: 5
+      resources:
+        limits:
+          cpus: '1'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 1G
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:3002/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Dashboard (Next.js)
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://localhost
+      - NEXT_PUBLIC_AI_SERVICE_URL=http://localhost:3002
+      - DATABASE_URL=postgresql://bot_user:${DB_PASSWORD}@postgres:5432/whatsapp_bot
+      - REDIS_URL=redis://redis-cluster:6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    depends_on:
+      - nginx
+      - postgres
+      - redis-cluster
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    networks:
+      - whatsapp-bot-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:3000/api/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Monitoring and Logging
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    networks:
+      - whatsapp-bot-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    profiles:
+      - monitoring
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}
+      - GF_INSTALL_PLUGINS=grafana-clock-panel,grafana-simple-json-datasource
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana:/etc/grafana/provisioning
+    networks:
+      - whatsapp-bot-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    profiles:
+      - monitoring
+
+  # Log aggregation with Loki
+  loki:
+    image: grafana/loki:latest
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./monitoring/loki.yml:/etc/loki/local-config.yaml
+      - loki-data:/loki
+    networks:
+      - whatsapp-bot-network
+    restart: unless-stopped
+    command: -config.file=/etc/loki/local-config.yaml
+    profiles:
+      - monitoring
+
+  # Vector for log collection
+  vector:
+    image: timberio/vector:latest
+    volumes:
+      - ./logs:/logs
+      - ./monitoring/vector.toml:/etc/vector/vector.toml
+    networks:
+      - whatsapp-bot-network
+    restart: unless-stopped
+    profiles:
+      - monitoring
+
+volumes:
+  redis-data:
+    driver: local
+  postgres-data:
+    driver: local
+  postgres-replica-data:
+    driver: local
+  prometheus-data:
+    driver: local
+  grafana-data:
+    driver: local
+  loki-data:
+    driver: local
+
+networks:
+  whatsapp-bot-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+# Development profile
+profiles:
+  dev:
+    services:
+      - api-gateway-1
+      - ai-worker
+      - playwright-worker-1
+      - dashboard
+      - redis-cluster
+      - postgres
+
+  production:
+    services:
+      - nginx
+      - api-gateway-1
+      - api-gateway-2
+      - api-gateway-3
+      - redis-cluster
+      - postgres
+      - postgres-replica
+      - playwright-worker-1
+      - ai-worker
+      - dashboard
+
+  monitoring:
+    services:
+      - prometheus
+      - grafana
+      - loki
+      - vector
+      - nginx
+      - api-gateway-1
+      - api-gateway-2
+      - api-gateway-3
+      - redis-cluster
+      - postgres
+      - postgres-replica
+      - playwright-worker-1
+      - ai-worker
+      - dashboard

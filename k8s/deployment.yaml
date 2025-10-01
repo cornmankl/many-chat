@@ -1,0 +1,160 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whatsapp-bot-app
+  namespace: whatsapp-bot
+  labels:
+    app: whatsapp-bot
+    tier: application
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: whatsapp-bot
+      tier: application
+  template:
+    metadata:
+      labels:
+        app: whatsapp-bot
+        tier: application
+    spec:
+      containers:
+      - name: whatsapp-bot-app
+        image: whatsapp-bot-dashboard:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 3003
+          name: http
+        env:
+        - name: NODE_ENV
+          value: "production"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: whatsapp-bot-secrets
+              key: database-url
+        - name: REDIS_URL
+          valueFrom:
+            configMapKeyRef:
+              name: whatsapp-bot-config
+              key: redis-url
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: whatsapp-bot-secrets
+              key: jwt-secret
+        - name: ENCRYPTION_KEY
+          valueFrom:
+            secretKeyRef:
+              name: whatsapp-bot-secrets
+              key: encryption-key
+        - name: PORT
+          value: "3003"
+        - name: HOSTNAME
+          value: "0.0.0.0"
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /api/health
+            port: 3003
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: 3003
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        volumeMounts:
+        - name: data-volume
+          mountPath: /app/data
+        - name: logs-volume
+          mountPath: /app/logs
+        - name: sessions-volume
+          mountPath: /app/sessions
+      volumes:
+      - name: data-volume
+        persistentVolumeClaim:
+          claimName: whatsapp-bot-data-pvc
+      - name: logs-volume
+        persistentVolumeClaim:
+          claimName: whatsapp-bot-logs-pvc
+      - name: sessions-volume
+        persistentVolumeClaim:
+          claimName: whatsapp-bot-sessions-pvc
+      restartPolicy: Always
+      terminationGracePeriodSeconds: 30
+      
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whatsapp-bot-redis
+  namespace: whatsapp-bot
+  labels:
+    app: redis
+    tier: cache
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+      tier: cache
+  template:
+    metadata:
+      labels:
+        app: redis
+        tier: cache
+    spec:
+      containers:
+      - name: redis
+        image: redis:7-alpine
+        ports:
+        - containerPort: 6379
+          name: redis
+        command:
+        - redis-server
+        - /etc/redis/redis.conf
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+        livenessProbe:
+          exec:
+            command:
+            - redis-cli
+            - ping
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          exec:
+            command:
+            - redis-cli
+            - ping
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        volumeMounts:
+        - name: redis-config
+          mountPath: /etc/redis
+        - name: redis-data
+          mountPath: /data
+      volumes:
+      - name: redis-config
+        configMap:
+          name: redis-config
+      - name: redis-data
+        persistentVolumeClaim:
+          claimName: redis-data-pvc

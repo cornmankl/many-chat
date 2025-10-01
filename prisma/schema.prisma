@@ -1,0 +1,331 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  bots              Bot[]
+  apiKeys           ApiKey[]
+  aiServices        AIService[]
+  messageTemplates  MessageTemplate[]
+  sessions          UserSession[]
+  
+  @@map("users")
+}
+
+model Bot {
+  id            String   @id @default(cuid())
+  name          String
+  phoneNumber   String
+  status        BotStatus @default(CREATED)
+  aiEnabled     Boolean  @default(false)
+  webhookUrl    String?
+  sessionData   String?
+  qrCode        String?
+  lastActiveAt  DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  // Relations
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages      Message[]
+  sessions      Session[]
+  webhooks      Webhook[]
+  conversations Conversation[]
+  
+  @@map("bots")
+}
+
+model Message {
+  id          String      @id @default(cuid())
+  messageId   String      @unique
+  botId       String
+  direction   MessageDirection
+  from        String?
+  to          String?
+  content     String?
+  mediaUrl    String?
+  mediaType   MediaType?
+  status      MessageStatus @default(PENDING)
+  timestamp   DateTime
+  processedAt DateTime?
+  
+  // Relations
+  bot         Bot         @relation(fields: [botId], references: [id], onDelete: Cascade)
+  conversation Conversation? @relation(fields: [conversationId], references: [id])
+  conversationId String?
+  
+  @@map("messages")
+}
+
+model Session {
+  id          String   @id @default(cuid())
+  botId       String
+  sessionId   String   @unique
+  status      SessionStatus @default(INITIALIZING)
+  browserInfo String?
+  connectedAt DateTime?
+  disconnectedAt DateTime?
+  lastPingAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  bot         Bot      @relation(fields: [botId], references: [id], onDelete: Cascade)
+  
+  @@map("sessions")
+}
+
+model Webhook {
+  id        String   @id @default(cuid())
+  botId     String
+  url       String
+  events    String   // JSON array of event types
+  secret    String?
+  isActive  Boolean  @default(true)
+  lastTriggered DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  bot       Bot      @relation(fields: [botId], references: [id], onDelete: Cascade)
+  
+  @@map("webhooks")
+}
+
+model Conversation {
+  id          String   @id @default(cuid())
+  botId       String
+  participant String
+  lastMessage String?
+  messageCount Int    @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  bot         Bot      @relation(fields: [botId], references: [id], onDelete: Cascade)
+  messages    Message[]
+  
+  @@map("conversations")
+}
+
+model ApiKey {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  name        String
+  permissions String   // JSON array of permissions
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("api_keys")
+}
+
+model QueueJob {
+  id          String   @id @default(cuid())
+  queueName   String
+  jobType     String
+  status      JobStatus @default(PENDING)
+  payload     String   // JSON payload
+  result      String?  // JSON result
+  error       String?
+  attempts    Int      @default(0)
+  maxAttempts Int     @default(3)
+  priority    Int      @default(0)
+  scheduledAt DateTime?
+  startedAt   DateTime?
+  completedAt DateTime?
+  failedAt    DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("queue_jobs")
+}
+
+model AIService {
+  id          String   @id @default(cuid())
+  name        String
+  type        String   // "openai", "anthropic", "google", "glm", "custom"
+  model       String   // e.g., "gpt-4", "claude-3", "gemini-pro", "glm-4.5"
+  isActive    Boolean  @default(true)
+  config      String   // JSON configuration
+  apiKey      String?
+  baseUrl     String?
+  maxTokens   Int      @default(1000)
+  temperature Float    @default(0.7)
+  requests    Int      @default(0)
+  tokens      Int      @default(0)
+  lastUsedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  logs        AILog[]
+  
+  @@map("ai_services")
+}
+
+model Analytics {
+  id          String   @id @default(cuid())
+  botId       String
+  metricType  String   // e.g., "messages_sent", "messages_received", "ai_requests"
+  value       Float
+  metadata    String?  // JSON metadata
+  date        DateTime @default(now())
+  
+  @@map("analytics")
+}
+
+model MessageTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  content     String
+  variables   String   // JSON string of variable names
+  category    String
+  language    String   @default("en")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("message_templates")
+}
+
+model UserInteraction {
+  id            String   @id @default(cuid())
+  userId        String
+  messageCount  Int      @default(0)
+  responseTime  Float?   // Average response time in ms
+  lastSeen      DateTime @default(now())
+  engagement    Float    @default(0) // Engagement score
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  @@map("user_interactions")
+}
+
+model AILog {
+  id           String   @id @default(cuid())
+  aiServiceId  String
+  messageId    String?
+  prompt       String
+  response     String?
+  responseTime Int      // Response time in milliseconds
+  tokensUsed   Int      @default(0)
+  status       String   // success, error, timeout
+  errorMessage String?
+  createdAt    DateTime @default(now())
+  
+  // Relations
+  aiService    AIService @relation(fields: [aiServiceId], references: [id], onDelete: Cascade)
+  
+  @@map("ai_logs")
+}
+
+model UserSession {
+  id          String   @id @default(cuid())
+  userId      String
+  sessionId   String   @unique
+  data        String   // JSON session data
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("user_sessions")
+}
+
+model SystemMetric {
+  id          String   @id @default(cuid())
+  name        String   // cpu_usage, memory_usage, disk_usage, etc.
+  value       Float
+  unit        String   // %, MB, GB, etc.
+  timestamp   DateTime @default(now())
+  metadata    String?  // Additional JSON metadata
+  
+  @@map("system_metrics")
+}
+
+// Enums
+enum BotStatus {
+  CREATED
+  INITIALIZING
+  CONNECTING
+  CONNECTED
+  DISCONNECTED
+  ERROR
+  STOPPED
+}
+
+enum MessageDirection {
+  INCOMING
+  OUTGOING
+}
+
+enum MessageStatus {
+  PENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  PROCESSING
+  PROCESSED
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+  STICKER
+}
+
+enum SessionStatus {
+  INITIALIZING
+  CONNECTING
+  CONNECTED
+  DISCONNECTED
+  ERROR
+  RECONNECTING
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+  RETRYING
+}
