@@ -1,141 +1,346 @@
-# 🚀 Welcome to Z.ai Code Scaffold
+# 🤖 WhatsApp Hybrid Bot - AI-Powered Messaging Platform
 
-A modern, production-ready web application scaffold powered by cutting-edge technologies, designed to accelerate your development with [Z.ai](https://chat.z.ai)'s AI-powered coding assistance.
+A comprehensive WhatsApp bot solution with GLM-4.6 AI integration, ManyChat support, and modern web dashboard. Built with Next.js 15, TypeScript, and enterprise-grade architecture.
 
-## ✨ Technology Stack
+## ✨ Key Features
 
-This scaffold provides a robust foundation built with:
+### 🤖 AI-Powered Conversations
+- **GLM-4.6 Integration** - Advanced AI responses with streaming support
+- **Smart Message Analysis** - Intent detection, sentiment analysis, entity extraction
+- **Context-Aware Responses** - Maintains conversation history and context
+- **Multi-Language Support** - Supports multiple languages with proper encoding
+
+### 📱 WhatsApp Integration
+- **ManyChat Integration** - Seamless WhatsApp messaging via ManyChat API
+- **Webhook Support** - Real-time message processing and delivery confirmations
+- **Message Templates** - Dynamic content rendering with variable replacement
+- **Media Support** - Text, images, buttons, and interactive messages
+
+### 🎛️ Modern Dashboard
+- **Real-time Monitoring** - Live bot status, message analytics, system health
+- **Bot Management** - Create, configure, and manage multiple WhatsApp bots
+- **Conversation Analytics** - Detailed insights and performance metrics
+- **User-Friendly Interface** - Intuitive design with dark/light mode support
+
+### 🏗️ Enterprise Architecture
+- **Microservices Design** - Scalable, maintainable architecture
+- **Horizontal Scaling** - Load balancing with Nginx, multiple API instances
+- **Queue-Based Processing** - Bull Queue with priority and rate limiting
+- **Circuit Breaker Pattern** - Resilient error handling and recovery
+- **Comprehensive Logging** - Structured logging with Winston and Logtail
+
+## 🚀 Technology Stack
 
 ### 🎯 Core Framework
-- **⚡ Next.js 15** - The React framework for production with App Router
-- **📘 TypeScript 5** - Type-safe JavaScript for better developer experience
-- **🎨 Tailwind CSS 4** - Utility-first CSS framework for rapid UI development
+- **Next.js 15** - React framework with App Router
+- **TypeScript 5** - Type-safe development
+- **Node.js** - Backend runtime environment
 
-### 🧩 UI Components & Styling
-- **🧩 shadcn/ui** - High-quality, accessible components built on Radix UI
-- **🎯 Lucide React** - Beautiful & consistent icon library
-- **🌈 Framer Motion** - Production-ready motion library for React
-- **🎨 Next Themes** - Perfect dark mode in 2 lines of code
+### 🎨 Frontend & UI
+- **Tailwind CSS** - Utility-first styling
+- **shadcn/ui** - High-quality component library
+- **Lucide React** - Beautiful icon library
+- **Framer Motion** - Smooth animations
 
-### 📋 Forms & Validation
-- **🎣 React Hook Form** - Performant forms with easy validation
-- **✅ Zod** - TypeScript-first schema validation
+### 🤖 AI & Messaging
+- **GLM-4.6** - Advanced AI language model
+- **ManyChat API** - WhatsApp Business integration
+- **Socket.IO** - Real-time communication
 
-### 🔄 State Management & Data Fetching
-- **🐻 Zustand** - Simple, scalable state management
-- **🔄 TanStack Query** - Powerful data synchronization for React
-- **🌐 Axios** - Promise-based HTTP client
+### 🗄️ Database & Storage
+- **PostgreSQL** - Primary database with replication
+- **Redis** - Caching and session management
+- **Prisma ORM** - Type-safe database operations
 
-### 🗄️ Database & Backend
-- **🗄️ Prisma** - Next-generation Node.js and TypeScript ORM
-- **🔐 NextAuth.js** - Complete open-source authentication solution
+### 🔧 Infrastructure & DevOps
+- **Docker & Docker Compose** - Containerization
+- **Nginx** - Load balancer and reverse proxy
+- **Kubernetes** - Container orchestration (optional)
+- **Prometheus & Grafana** - Monitoring and metrics
 
-### 🎨 Advanced UI Features
-- **📊 TanStack Table** - Headless UI for building tables and datagrids
-- **🖱️ DND Kit** - Modern drag and drop toolkit for React
-- **📊 Recharts** - Redefined chart library built with React and D3
-- **🖼️ Sharp** - High performance image processing
+## 📋 Prerequisites
 
-### 🌍 Internationalization & Utilities
-- **🌍 Next Intl** - Internationalization library for Next.js
-- **📅 Date-fns** - Modern JavaScript date utility library
-- **🪝 ReactUse** - Collection of essential React hooks for modern development
-
-## 🎯 Why This Scaffold?
-
-- **🏎️ Fast Development** - Pre-configured tooling and best practices
-- **🎨 Beautiful UI** - Complete shadcn/ui component library with advanced interactions
-- **🔒 Type Safety** - Full TypeScript configuration with Zod validation
-- **📱 Responsive** - Mobile-first design principles with smooth animations
-- **🗄️ Database Ready** - Prisma ORM configured for rapid backend development
-- **🔐 Auth Included** - NextAuth.js for secure authentication flows
-- **📊 Data Visualization** - Charts, tables, and drag-and-drop functionality
-- **🌍 i18n Ready** - Multi-language support with Next Intl
-- **🚀 Production Ready** - Optimized build and deployment settings
-- **🤖 AI-Friendly** - Structured codebase perfect for AI assistance
+- Node.js 18+ 
+- PostgreSQL 13+
+- Redis 6+
+- Docker & Docker Compose (optional)
 
 ## 🚀 Quick Start
 
+### 1. Clone Repository
 ```bash
-# Install dependencies
+git clone https://github.com/cornmankl/many-chat.git
+cd many-chat
+```
+
+### 2. Install Dependencies
+```bash
 npm install
+```
 
-# Start development server
+### 3. Environment Setup
+Create `.env.local` file:
+```env
+# Database
+DATABASE_URL="postgresql://username:password@localhost:5432/whatsapp_bot"
+
+# Redis
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_PASSWORD=your_redis_password
+
+# JWT & Security
+JWT_SECRET=your_jwt_secret
+ENCRYPTION_KEY=your_encryption_key
+
+# ManyChat Integration
+MANYCHAT_API_TOKEN=your_manychat_token
+MANYCHAT_WEBHOOK_SECRET=your_webhook_secret
+
+# WhatsApp Business
+WHATSAPP_PHONE_NUMBER_ID=+1234567890
+WHATSAPP_BUSINESS_ACCOUNT_ID=your_business_account_id
+
+# GLM-4.6 AI
+GLM_API_KEY=your_glm_api_key
+
+# Application
+NEXT_PUBLIC_APP_URL=http://localhost:3003
+WEBHOOK_URL=http://localhost:3003/api/webhook/whatsapp
+```
+
+### 4. Database Setup
+```bash
+# Generate Prisma client
+npx prisma generate
+
+# Run database migrations
+npx prisma db push
+
+# Seed database (optional)
+npx prisma db seed
+```
+
+### 5. Start Development Server
+```bash
 npm run dev
+```
 
-# Build for production
+### 6. Access Application
+- **Dashboard**: http://localhost:3003
+- **Live Demo**: http://localhost:3003/demo
+- **API Health**: http://localhost:3003/api/health
+
+## 🐳 Docker Deployment
+
+### Development
+```bash
+docker-compose up -d
+```
+
+### Production
+```bash
+docker-compose -f docker-compose.prod.yml up -d
+```
+
+## 📱 WhatsApp Bot Setup
+
+### 1. ManyChat Configuration
+1. Create account at [ManyChat](https://manychat.com)
+2. Get API token from ManyChat dashboard
+3. Configure webhook URL: `https://your-domain.com/api/webhook/whatsapp`
+4. Set up WhatsApp Business connection
+
+### 2. GLM-4.6 AI Setup
+1. Get API key from [Z.ai](https://api.z.ai)
+2. Configure base URL: `https://api.z.ai/api/paas/v4`
+3. Set model to `glm-4.6`
+
+### 3. Webhook Configuration
+1. Set up ngrok for local development:
+   ```bash
+   ngrok http 3003
+   ```
+2. Update webhook URL in ManyChat with ngrok URL
+3. Configure webhook secret for security
+
+## 🎛️ Dashboard Features
+
+### 🤖 Bot Management
+- Create and configure multiple WhatsApp bots
+- Real-time bot status monitoring
+- Performance metrics and analytics
+- Bot configuration export/import
+
+### 💬 Conversation Management
+- Live conversation monitoring
+- Message history and analytics
+- Customer information management
+- Conversation assignment and tagging
+
+### 🧠 AI Services
+- GLM-4.6 model configuration
+- AI response testing and tuning
+- Usage analytics and cost tracking
+- Model performance monitoring
+
+### 📊 Monitoring & Analytics
+- System health monitoring
+- Real-time metrics dashboard
+- Error tracking and logging
+- Performance optimization insights
+
+## 🔧 API Endpoints
+
+### Health & Monitoring
+- `GET /api/health` - System health check
+- `GET /api/metrics` - Prometheus metrics
+
+### WhatsApp Integration
+- `POST /api/whatsapp/send` - Send WhatsApp messages
+- `POST /api/webhook/whatsapp` - ManyChat webhook handler
+
+### AI Services
+- `POST /api/ai/glm` - GLM-4.6 AI chat completions
+- `GET /api/ai/glm` - AI service health check
+
+### ManyChat Integration
+- `POST /api/manychat/send` - Send via ManyChat API
+
+## 🏗️ Architecture Overview
+
+```
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   WhatsApp      │    │   ManyChat      │    │   GLM-4.6 AI    │
+│   Business      │◄───┤   Platform      │◄───┤   Service       │
+│   Account       │    │                 │    │                 │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
+         │                       │                       │
+         │                       │                       │
+         ▼                       ▼                       ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    Load Balancer (Nginx)                       │
+└─────────────────────────────────────────────────────────────────┘
+         │
+         ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                 API Gateway (Next.js)                          │
+│  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐              │
+│  │   Webhook   │ │   WhatsApp  │ │   AI API    │              │
+│  │   Handler   │ │   Service   │ │   Routes    │              │
+│  └─────────────┘ └─────────────┘ └─────────────┘              │
+└─────────────────────────────────────────────────────────────────┘
+         │
+         ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    Queue System (Bull)                         │
+│  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐              │
+│  │   Critical  │ │    High     │ │    Normal   │              │
+│  │   Queue     │ │   Queue     │ │   Queue     │              │
+│  └─────────────┘ └─────────────┘ └─────────────┘              │
+└─────────────────────────────────────────────────────────────────┘
+         │
+         ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    Data Layer                                   │
+│  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐              │
+│  │ PostgreSQL  │ │    Redis    │ │   Workers   │              │
+│  │  Database   │ │    Cache    │ │ (Playwright)│              │
+│  └─────────────┘ └─────────────┘ └─────────────┘              │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+## 🔒 Security Features
+
+- **JWT Authentication** - Secure API access
+- **Rate Limiting** - Prevent abuse and DDoS
+- **Input Validation** - Sanitize and validate all inputs
+- **Encryption** - AES-256-GCM for sensitive data
+- **Security Headers** - Comprehensive security headers
+- **Circuit Breaker** - Resilient error handling
+
+## 📊 Monitoring & Logging
+
+- **Structured Logging** - Winston with multiple transports
+- **Health Checks** - Comprehensive system monitoring
+- **Metrics Collection** - Prometheus-compatible metrics
+- **Error Tracking** - Detailed error logging and tracking
+- **Performance Monitoring** - Real-time performance insights
+
+## 🚀 Deployment Options
+
+### 1. Docker Compose (Recommended)
+```bash
+docker-compose up -d
+```
+
+### 2. Kubernetes
+```bash
+kubectl apply -f k8s/
+```
+
+### 3. Manual Deployment
+```bash
 npm run build
-
-# Start production server
 npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to see your application running.
+## 🧪 Testing
 
-## 🤖 Powered by Z.ai
-
-This scaffold is optimized for use with [Z.ai](https://chat.z.ai) - your AI assistant for:
-
-- **💻 Code Generation** - Generate components, pages, and features instantly
-- **🎨 UI Development** - Create beautiful interfaces with AI assistance  
-- **🔧 Bug Fixing** - Identify and resolve issues with intelligent suggestions
-- **📝 Documentation** - Auto-generate comprehensive documentation
-- **🚀 Optimization** - Performance improvements and best practices
-
-Ready to build something amazing? Start chatting with Z.ai at [chat.z.ai](https://chat.z.ai) and experience the future of AI-powered development!
-
-## 📁 Project Structure
-
-```
-src/
-├── app/                 # Next.js App Router pages
-├── components/          # Reusable React components
-│   └── ui/             # shadcn/ui components
-├── hooks/              # Custom React hooks
-└── lib/                # Utility functions and configurations
+### Run All Tests
+```bash
+npm test
 ```
 
-## 🎨 Available Features & Components
+### Test Specific Components
+```bash
+# Test AI API
+node test-ai.js
 
-This scaffold includes a comprehensive set of modern web development tools:
+# Test WhatsApp API
+node test-whatsapp.js
 
-### 🧩 UI Components (shadcn/ui)
-- **Layout**: Card, Separator, Aspect Ratio, Resizable Panels
-- **Forms**: Input, Textarea, Select, Checkbox, Radio Group, Switch
-- **Feedback**: Alert, Toast (Sonner), Progress, Skeleton
-- **Navigation**: Breadcrumb, Menubar, Navigation Menu, Pagination
-- **Overlay**: Dialog, Sheet, Popover, Tooltip, Hover Card
-- **Data Display**: Badge, Avatar, Calendar
+# Test ManyChat API
+node test-manychat.js
 
-### 📊 Advanced Data Features
-- **Tables**: Powerful data tables with sorting, filtering, pagination (TanStack Table)
-- **Charts**: Beautiful visualizations with Recharts
-- **Forms**: Type-safe forms with React Hook Form + Zod validation
+# Test All APIs
+node test-all-apis.js
+```
 
-### 🎨 Interactive Features
-- **Animations**: Smooth micro-interactions with Framer Motion
-- **Drag & Drop**: Modern drag-and-drop functionality with DND Kit
-- **Theme Switching**: Built-in dark/light mode support
+## 📈 Performance Optimization
 
-### 🔐 Backend Integration
-- **Authentication**: Ready-to-use auth flows with NextAuth.js
-- **Database**: Type-safe database operations with Prisma
-- **API Client**: HTTP requests with Axios + TanStack Query
-- **State Management**: Simple and scalable with Zustand
+- **Horizontal Scaling** - Multiple API instances
+- **Redis Caching** - Fast data retrieval
+- **Queue Processing** - Asynchronous message handling
+- **Connection Pooling** - Efficient database connections
+- **CDN Integration** - Fast static asset delivery
 
-### 🌍 Production Features
-- **Internationalization**: Multi-language support with Next Intl
-- **Image Optimization**: Automatic image processing with Sharp
-- **Type Safety**: End-to-end TypeScript with Zod validation
-- **Essential Hooks**: 100+ useful React hooks with ReactUse for common patterns
+## 🤝 Contributing
 
-## 🤝 Get Started with Z.ai
+1. Fork the repository
+2. Create feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit changes (`git commit -m 'Add amazing feature'`)
+4. Push to branch (`git push origin feature/amazing-feature`)
+5. Open Pull Request
 
-1. **Clone this scaffold** to jumpstart your project
-2. **Visit [chat.z.ai](https://chat.z.ai)** to access your AI coding assistant
-3. **Start building** with intelligent code generation and assistance
-4. **Deploy with confidence** using the production-ready setup
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 🆘 Support
+
+- **Documentation**: Check the `/docs` folder
+- **Issues**: [GitHub Issues](https://github.com/cornmankl/many-chat/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/cornmankl/many-chat/discussions)
+
+## 🙏 Acknowledgments
+
+- [Next.js](https://nextjs.org/) - React framework
+- [GLM-4.6](https://chat.z.ai/) - AI language model
+- [ManyChat](https://manychat.com/) - WhatsApp integration
+- [shadcn/ui](https://ui.shadcn.com/) - UI components
+- [Prisma](https://prisma.io/) - Database ORM
 
 ---
 
-Built with ❤️ for the developer community. Supercharged by [Z.ai](https://chat.z.ai) 🚀
+**Built with ❤️ by [cornmankl](https://github.com/cornmankl) | Powered by GLM-4.6 AI 🤖**
